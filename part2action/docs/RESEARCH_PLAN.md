@@ -1,24 +1,86 @@
 # Part2Action research plan
 
-Updated November 24, 2026. Status checked against Slurm accounting and saved run receipts.
+Updated November 27, 2026. Status checked against Slurm accounting and saved run receipts.
 Project: **Part2Action / P2A**, Franka Panda in PartGym with PartInstruct data.
 The RB-Y1 PAP/LRL projects are separate; see [experiment ownership](EXPERIMENT_OWNERSHIP.md).
 Commands: [SETUP](SETUP.md). Labels and splits: [DATASET](DATASET.md).
 
-## Current status — November 24, 2026
+## Goals — set November 27, 2026
 
-No Part2Action jobs are queued. Sections after this one are dated history;
-their job states and "next" items are superseded where they disagree.
+1. **Near term:** a short (2–4 page) report on explicit grasp goals for
+   part-level instructions, built from completed matched results plus the
+   supplied-pose study below. Venue and submission logistics are tracked outside
+   this public repository.
+2. **Long term:** exceed the released PartInstruct DP and DP3 baselines with a
+   new architecture, under a matched and documented comparison.
+
+### Near-term report: storyline and evidence
+
+| Claim | Evidence | State |
+| --- | --- | --- |
+| A supplied GT grasp goal raises part grasping | Phase-end grasp 114 → 160/333 (paired McNemar 93 vs 47, p = 1.3e-4); full task 70 → 76/441 (23 vs 17, p = 0.43) | Done |
+| Learning the goal jointly inside the same policy keeps no gain | 108/333 grasp, 67/441 task; even near-correct predictions (< 2 cm and < 15°) grasp 9/27 | Done |
+| How much goal error the GT-trained policy tolerates | Fixed-magnitude position/rotation perturbations of the GT goal | Running |
+| Decoupled structure: separate pose estimator → GT-goal-trained policy | Learned first-step pose fed as a static goal | Running |
+
+If the decoupled cascade recovers most of the GT gain, it is presented as the
+proposed structure; otherwise the report presents the precision requirement.
+The goal is also an inspectable interface a person could supply or correct, so
+the tolerance curve states how precise such a goal must be.
+
+Plan: Nov 27–29 run the supplied-pose study; Nov 29–30 analysis, figures and a
+breakdown of where tasks fail after the grasp; writing from Dec 1.
+
+### Long-term plan (after the short report)
+
+1. **Matched benchmark first.** Evaluate our best model under the native
+   250-action / 8-per-prediction protocol on the same 447 Test1 trials, rerun the
+   released DP-S/DP3-S on those trials, and report two tiers: matched privileges
+   (GT part / oracle progression) and observation-only.
+2. **Per-skill failure analysis.** The GT goal added 46 grasps but only 6 task
+   successes, so most remaining failures occur after the first grasp.
+3. **v4.** v3 planner and progress monitor above; the original visual policy
+   with per-skill goals below. Train the goal estimator separately and the policy
+   on GT goals with noise augmentation sized from the tolerance curve.
+4. Extend from four to all eleven categories if needed for the benchmark.
+
+Reference points, **not a matched comparison**: released DP-S 11/64 and DP3-S
+30/64 on bottle/mug/pliers/scissors (16 sampled rollouts per category, GT target
+parts, oracle skill progression, 250/8). Our original visual control is 70/447
+(bottle 15/138, mug 29/150, pliers 13/96, scissors 13/63) under 120/1 without
+privileged inputs. [Released-weight evaluation](../../results/partinstruct/evaluations/official_release_20261022).
+
+## Current status — November 27, 2026
 
 | Generation | Result | Scope |
 | --- | --- | --- |
 | Original visual policy + GT pose | Initial-phase-end grasp 114/333 without, 160/333 with; full task 70/441 and 76/441 | Test1, three evaluation seeds, 120/1 protocol; six references missing |
+| Original visual policy + learned pose (shared grounding, end to end) | Grasp 108/333, full task 67/441 on the same pairs; vs control 56 vs 62 discordant, p = 0.65 | Same protocol; 447/447 completed; one training seed |
 | Pose-token v1, GT input | Grasp acquired 56/333 without, 41/333 with; full task 20/441 and 33/441 | Test1, three evaluation seeds |
 | Pose-token v2, completion-corrected epoch 2 | Grasp 2/4, touch 0/4, sequence 0/4 | 12 development scenarios, one seed |
 | Pose-token v3, epoch 10 | Grasp 2/4, touch 1/4, sequence 0/4 under learned and oracle progression | 12 development scenarios, one seed |
 | V3 frozen grasp probe | Predicted/verified geometry × learned/forced gate: 0/4; reference replay succeeded | One mug scene, one seed |
 
 These rows use different data, budgets and protocols and are not a ranking.
+
+**Learned pose (November 26).** Two epochs with the matched recipe (same
+initialization, data, seed and minibatch order as the GT/control arms), trained
+on a rented GPU and evaluated on Slurm (7007816). First-step predicted goal
+error versus the GT reference: position median 2.4 cm (p90 5.0 cm), rotation
+median 23° (p90 73°). Grasp rate is flat across error bins (position 0–2 cm
+42/126; rotation 0–10° 17/57). Final action loss: control 0.01056, GT pose
+0.01038, learned pose 0.01067. The GT goal adds information the images do not
+contain; a goal predicted from the same inputs, trained jointly, adds none.
+[Run](../../results/diagnostics/grounded_visual_pose_eval_20261126_01/README.md).
+
+**Running (November 27): supplied-pose study.** The GT-pose-trained checkpoint
+receives (a) GT goals with fixed position offsets of 1/2/4 cm, rotations of
+10/20/40°, or 2 cm + 20°, and (b) the learned model's first-step pose as a
+static goal (decoupled cascade). No training. A zero-noise smoke run must
+reproduce the earlier GT-arm outcomes first (smoke 7010651).
+[Study](../../results/diagnostics/oracle_head_supplied_pose_20261127_01),
+[evaluator](../scripts/evaluate_oracle_head_supplied_pose_v1.py).
+
 V3 held-out goal error stayed near 4 cm after epoch 2 while training goal loss
 kept falling (0.051 at epoch 1, 0.003 at epoch 10). V3 trained on 226
 demonstrations, and has no Test1 or VLM-planner evaluation.
@@ -27,6 +89,9 @@ demonstrations, and has no Test1 or VLM-planner evaluation.
 v1–v3 and the small training set limit execution more than skill progression.
 **Proposed next step:** compare the original decoder with the pose-token decoder
 under matched initialization, data, updates and protocol.
+
+Sections after this one are dated history; their job states and "next" items
+are superseded where they disagree.
 
 ## Evaluation protocol update — November 16, 2026
 
@@ -59,7 +124,7 @@ The two supported paths are:
 | Path | Implementation | Current state |
 | --- | --- | --- |
 | Original visual policy + supplied GT grasp pose | `VisualPosePolicyV1` | Both two-epoch fine-tuning arms completed; matched-training audit passed; evaluation recovery underway |
-| Shared visual grounding + predicted grasp pose | `GroundedVisualPosePolicyV1` | CPU and full-backbone GPU smoke checks passed; full training not submitted |
+| Shared visual grounding + predicted grasp pose | `GroundedVisualPosePolicyV1` | Trained and evaluated November 26; see current status |
 
 The separate non-visual pose/controller pipeline is retired. Its eight result
 roots were deleted at the user's request. Replay/tolerance/evaluator expansion
