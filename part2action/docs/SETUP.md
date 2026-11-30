@@ -363,14 +363,14 @@ requested otherwise), concise `Part2Action:` titles, no speaker notes. Use one
 block of short individual lines per slide without leading bullet dashes, before
 media; do not split explanation above and below a table.
 
-Keep dated slide documents under `docs/slide_history/slides/` and paper PDFs
-under `docs/slide_history/papers/YYYY-MM-DD/`.
-Slide tables are PNGs under `docs/slide_history/media/YYYY-MM-DD/`, embedded at
-their intended position with an explicit "Use this image" download link. Reuse
-`docs/slide_history/scripts/export_slide_tables.py --slides PATH`; editable values
-remain in the dated `tables.json`. Keep code under `slide_history/scripts/` and
-all figure exports in the dated media folders. Reports also provide
-PNG tables and their underlying CSV/JSON rather than requiring video inspection.
+Meeting slide text, figures, figure scripts and paper PDFs are kept outside this
+repository, one dated folder per meeting. The September 2 to November 15 slide
+history was moved there on November 30, 2026. `docs/slide_history/` now keeps
+only what code and documents here still use: the shared table renderer
+(`scripts/export_slide_tables.py` with `media_bundle.py`, imported by evaluation
+scripts), the project-demo GIF exporter, and the two diagrams linked from the
+README and research plan. Reports also provide PNG tables and their underlying
+CSV/JSON rather than requiring video inspection.
 
 
 Historical replay reports/probes are retained in the
